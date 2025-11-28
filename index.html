@@ -9,7 +9,7 @@
   :root {
     --font-size: 14px;
     --line-height: 20px;
-    --editor-bg: #ffffff; /* clean white */
+    --editor-bg: #ffffff;
   }
 
   body {
@@ -23,9 +23,24 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+    position: relative;
   }
 
-  /* ------------ EDITOR BOX --------------- */
+  /* TIMER */
+  #timerBox {
+    position: absolute;
+    top: 10px;
+    right: 20px;
+    background: #222;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 18px;
+    font-weight: bold;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+
+  /* EDITOR BOX */
   .editor-wrapper {
     display: flex;
     border: 2px solid #ddd;
@@ -36,7 +51,6 @@
     overflow: hidden;
   }
 
-  /* line numbers column */
   .line-numbers {
     width: 48px;
     background: #fafafa;
@@ -51,7 +65,6 @@
     overflow: hidden;
   }
 
-  /* main code editor (NO RULED LINES NOW) */
   .editor {
     flex: 1;
     border: none;
@@ -66,7 +79,6 @@
     white-space: pre;
   }
 
-  /* -------- Buttons --------- */
   .controls {
     display: flex;
     gap: 10px;
@@ -83,12 +95,12 @@
 
   .run-btn { background: #0b76ef; }
   .submit-btn { background: #0aa854; }
+
   button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
 
-  /* -------- Output ---------- */
   pre {
     background: #0d1117;
     color: #e6eef8;
@@ -114,10 +126,13 @@
 <body>
 <div class="container">
 
+  <!-- TIMER -->
+  <div id="timerBox">20:00</div>
+
   <!-- EDITOR -->
   <div class="editor-wrapper">
     <div id="lineNumbers" class="line-numbers">1</div>
-    <textarea id="editor" class="editor" spellcheck="false" placeholder=""></textarea>
+    <textarea id="editor" class="editor" spellcheck="false" placeholder="// Write your C++ (C++11) code here"></textarea>
   </div>
 
   <!-- STDIN -->
@@ -135,49 +150,63 @@
 </div>
 
 <script>
-/* -----------------------------------------------------
-   AUTO LINE NUMBERS
------------------------------------------------------ */
+/* -------------------- LINE NUMBERS -------------------- */
 const editor = document.getElementById("editor");
 const lineNumbers = document.getElementById("lineNumbers");
 
 function updateLineNumbers() {
   const lines = editor.value.split("\n").length;
   let html = "";
-  for (let i = 1; i <= lines; i++) {
-    html += i + "<br>";
-  }
+  for (let i = 1; i <= lines; i++) html += i + "<br>";
   lineNumbers.innerHTML = html;
 }
-
 editor.addEventListener("input", updateLineNumbers);
-editor.addEventListener("scroll", () => {
-  lineNumbers.scrollTop = editor.scrollTop;
-});
+editor.addEventListener("scroll", () => lineNumbers.scrollTop = editor.scrollTop);
 updateLineNumbers();
 
-/* -----------------------------------------------------
-   JUDGE0 CONFIG
------------------------------------------------------ */
+/* -------------------- TIMER -------------------- */
+let timeLeft = 20 * 60; // 20 minutes in seconds
+const timerBox = document.getElementById("timerBox");
+const runBtn = document.getElementById("runBtn");
+const submitBtn = document.getElementById("submitBtn");
+
+function updateTimer() {
+  const min = Math.floor(timeLeft / 60);
+  const sec = timeLeft % 60;
+  timerBox.textContent = `${min}:${sec.toString().padStart(2, "0")}`;
+
+  if (timeLeft <= 60) timerBox.style.background = "#b30000";
+
+  if (timeLeft <= 0) {
+    timerBox.textContent = "TIME UP!";
+    editor.disabled = true;
+    stdin.disabled = true;
+    runBtn.disabled = true;
+    submitBtn.disabled = true;
+    document.getElementById("output").textContent = "// Time is up!";
+    clearInterval(timerInterval);
+  }
+
+  timeLeft--;
+}
+
+let timerInterval = setInterval(updateTimer, 1000);
+
+/* -------------------- JUDGE0 CONFIG -------------------- */
 const JUDGE0_BASE = "https://ce.judge0.com";
 const LANGUAGE_ID = 54;
 const API_KEY = "";
 
 const outputBox = document.getElementById("output");
-const runBtn = document.getElementById("runBtn");
-const submitBtn = document.getElementById("submitBtn");
-const stdinBox = document.getElementById("stdin");
+const stdin = document.getElementById("stdin");
 
 function setOutput(t) { outputBox.textContent = t; }
-function setBusy(b) {
-  runBtn.disabled = b;
-  submitBtn.disabled = b;
-}
+function setBusy(b) { runBtn.disabled = b; submitBtn.disabled = b; }
 
-/* -----------------------------------------------------
-   RUN CODE
------------------------------------------------------ */
+/* -------------------- RUN CODE -------------------- */
 runBtn.addEventListener("click", async () => {
+  if (editor.disabled) return;
+
   const source = editor.value;
   if (!source.trim()) {
     setOutput("// Write some code first!");
@@ -190,7 +219,7 @@ runBtn.addEventListener("click", async () => {
   try {
     const payload = {
       source_code: btoa(unescape(encodeURIComponent(source))),
-      stdin: btoa(unescape(encodeURIComponent(stdinBox.value))),
+      stdin: btoa(unescape(encodeURIComponent(stdin.value))),
       language_id: LANGUAGE_ID
     };
 
@@ -216,12 +245,10 @@ runBtn.addEventListener("click", async () => {
     }
 
     let output = "";
-
     if (result.compile_output) output += "=== Compile Output ===\n" + decode(result.compile_output) + "\n\n";
     if (result.stdout) output += "=== Stdout ===\n" + decode(result.stdout) + "\n\n";
     if (result.stderr) output += "=== Stderr ===\n" + decode(result.stderr) + "\n\n";
     if (result.message) output += "=== Message ===\n" + decode(result.message) + "\n\n";
-
     if (output.trim() === "") output = "// No output";
 
     setOutput(output);
@@ -233,12 +260,11 @@ runBtn.addEventListener("click", async () => {
   setBusy(false);
 });
 
-/* -----------------------------------------------------
-   SUBMIT CODE (DOWNLOAD .CPP)
------------------------------------------------------ */
+/* -------------------- SUBMIT: DOWNLOAD -------------------- */
 submitBtn.addEventListener("click", () => {
-  const source = editor.value;
+  if (editor.disabled) return;
 
+  const source = editor.value;
   if (!source.trim()) {
     setOutput("// Nothing to submit.");
     return;

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>C++ Exam Compiler</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+  :root {
+    --font-size: 14px;
+    --line-height: 20px;
+    --editor-bg: #ffffff; /* clean white */
+  }
+
+  body {
+    margin: 0;
+    background: #f1f3f6;
+    font-family: Arial, sans-serif;
+  }
+
+  .container {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* ------------ EDITOR BOX --------------- */
+  .editor-wrapper {
+    display: flex;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    background: white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    height: 420px;
+    overflow: hidden;
+  }
+
+  /* line numbers column */
+  .line-numbers {
+    width: 48px;
+    background: #fafafa;
+    padding: 10px 6px;
+    text-align: right;
+    font-family: monospace;
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+    color: #888;
+    border-right: 1px solid #ddd;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  /* main code editor (NO RULED LINES NOW) */
+  .editor {
+    flex: 1;
+    border: none;
+    padding: 10px 12px;
+    font-family: monospace;
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+    background: var(--editor-bg);
+    outline: none;
+    resize: none;
+    overflow: auto;
+    white-space: pre;
+  }
+
+  /* -------- Buttons --------- */
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+
+  button {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 6px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .run-btn { background: #0b76ef; }
+  .submit-btn { background: #0aa854; }
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* -------- Output ---------- */
+  pre {
+    background: #0d1117;
+    color: #e6eef8;
+    padding: 12px;
+    border-radius: 6px;
+    height: 160px;
+    overflow: auto;
+  }
+
+  textarea#stdin {
+    width: 100%;
+    height: 80px;
+    resize: vertical;
+    padding: 8px;
+    font-family: monospace;
+    font-size: 13px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+  }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <!-- EDITOR -->
+  <div class="editor-wrapper">
+    <div id="lineNumbers" class="line-numbers">1</div>
+    <textarea id="editor" class="editor" spellcheck="false" placeholder=""></textarea>
+  </div>
+
+  <!-- STDIN -->
+  <textarea id="stdin" placeholder="Stdin (if needed)"></textarea>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button id="runBtn" class="run-btn">Run</button>
+    <button id="submitBtn" class="submit-btn">Submit</button>
+  </div>
+
+  <!-- OUTPUT -->
+  <pre id="output">// Output appears here</pre>
+
+</div>
+
+<script>
+/* -----------------------------------------------------
+   AUTO LINE NUMBERS
+----------------------------------------------------- */
+const editor = document.getElementById("editor");
+const lineNumbers = document.getElementById("lineNumbers");
+
+function updateLineNumbers() {
+  const lines = editor.value.split("\n").length;
+  let html = "";
+  for (let i = 1; i <= lines; i++) {
+    html += i + "<br>";
+  }
+  lineNumbers.innerHTML = html;
+}
+
+editor.addEventListener("input", updateLineNumbers);
+editor.addEventListener("scroll", () => {
+  lineNumbers.scrollTop = editor.scrollTop;
+});
+updateLineNumbers();
+
+/* -----------------------------------------------------
+   JUDGE0 CONFIG
+----------------------------------------------------- */
+const JUDGE0_BASE = "https://ce.judge0.com";
+const LANGUAGE_ID = 54;
+const API_KEY = "";
+
+const outputBox = document.getElementById("output");
+const runBtn = document.getElementById("runBtn");
+const submitBtn = document.getElementById("submitBtn");
+const stdinBox = document.getElementById("stdin");
+
+function setOutput(t) { outputBox.textContent = t; }
+function setBusy(b) {
+  runBtn.disabled = b;
+  submitBtn.disabled = b;
+}
+
+/* -----------------------------------------------------
+   RUN CODE
+----------------------------------------------------- */
+runBtn.addEventListener("click", async () => {
+  const source = editor.value;
+  if (!source.trim()) {
+    setOutput("// Write some code first!");
+    return;
+  }
+
+  setBusy(true);
+  setOutput("// Running...");
+
+  try {
+    const payload = {
+      source_code: btoa(unescape(encodeURIComponent(source))),
+      stdin: btoa(unescape(encodeURIComponent(stdinBox.value))),
+      language_id: LANGUAGE_ID
+    };
+
+    const url = new URL("/submissions", JUDGE0_BASE);
+    url.searchParams.set("base64_encoded", "true");
+    url.searchParams.set("wait", "true");
+
+    const headers = { "Content-Type": "application/json" };
+    if (API_KEY) headers["X-Auth-Token"] = API_KEY;
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload)
+    });
+
+    const result = await res.json();
+
+    function decode(b) {
+      if (!b) return "";
+      try { return decodeURIComponent(escape(atob(b))); }
+      catch { return atob(b); }
+    }
+
+    let output = "";
+
+    if (result.compile_output) output += "=== Compile Output ===\n" + decode(result.compile_output) + "\n\n";
+    if (result.stdout) output += "=== Stdout ===\n" + decode(result.stdout) + "\n\n";
+    if (result.stderr) output += "=== Stderr ===\n" + decode(result.stderr) + "\n\n";
+    if (result.message) output += "=== Message ===\n" + decode(result.message) + "\n\n";
+
+    if (output.trim() === "") output = "// No output";
+
+    setOutput(output);
+
+  } catch (err) {
+    setOutput("Error: " + err);
+  }
+
+  setBusy(false);
+});
+
+/* -----------------------------------------------------
+   SUBMIT CODE (DOWNLOAD .CPP)
+----------------------------------------------------- */
+submitBtn.addEventListener("click", () => {
+  const source = editor.value;
+
+  if (!source.trim()) {
+    setOutput("// Nothing to submit.");
+    return;
+  }
+
+  const blob = new Blob([source], { type: "text/x-c++src" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "submission.cpp";
+  a.click();
+
+  setOutput("// File downloaded: submission.cpp");
+});
+</script>
+
+</body>
+</html>

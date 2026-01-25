@@ -1,284 +1,267 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<title>C++ Exam Compiler</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-<style>
-  :root {
-    --font-size: 14px;
-    --line-height: 20px;
-    --editor-bg: #ffffff;
-  }
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #000000;
+            --border-color: #cccccc;
+            --button-bg: #4CAF50;
+            --editor-bg: #f9f9f9;
+        }
 
-  body {
-    margin: 0;
-    background: #f1f3f6;
-    font-family: Arial, sans-serif;
-  }
+        body.dark-theme {
+            --bg-color: #1e1e1e;
+            --text-color: #ffffff;
+            --border-color: #444444;
+            --editor-bg: #2d2d2d;
+        }
 
-  .container {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    position: relative;
-  }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
 
-  /* TIMER */
-  #timerBox {
-    position: absolute;
-    top: 10px;
-    right: 20px;
-    background: #222;
-    color: white;
-    padding: 8px 14px;
-    border-radius: 6px;
-    font-size: 18px;
-    font-weight: bold;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-  }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
 
-  /* EDITOR BOX */
-  .editor-wrapper {
-    display: flex;
-    border: 2px solid #ddd;
-    border-radius: 6px;
-    background: white;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-    height: 420px;
-    overflow: hidden;
-  }
+        .left-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
 
-  .line-numbers {
-    width: 48px;
-    background: #fafafa;
-    padding: 10px 6px;
-    text-align: right;
-    font-family: monospace;
-    font-size: var(--font-size);
-    line-height: var(--line-height);
-    color: #888;
-    border-right: 1px solid #ddd;
-    user-select: none;
-    overflow: hidden;
-  }
+        .right-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
 
-  .editor {
-    flex: 1;
-    border: none;
-    padding: 10px 12px;
-    font-family: monospace;
-    font-size: var(--font-size);
-    line-height: var(--line-height);
-    background: var(--editor-bg);
-    outline: none;
-    resize: none;
-    overflow: auto;
-    white-space: pre;
-  }
+        .toggle-btn {
+            padding: 6px 12px;
+            background-color: var(--button-bg);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
 
-  .controls {
-    display: flex;
-    gap: 10px;
-  }
+        .toggle-btn:hover {
+            opacity: 0.9;
+        }
 
-  button {
-    padding: 10px 16px;
-    border: 0;
-    border-radius: 6px;
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
-  }
+        .theme-btn {
+            background-color: #666;
+        }
 
-  .run-btn { background: #0b76ef; }
-  .submit-btn { background: #0aa854; }
+        .stopwatch {
+            font-size: 16px;
+            font-weight: bold;
+            padding: 6px 12px;
+            background-color: var(--editor-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            min-width: 70px;
+            text-align: center;
+        }
 
-  button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+        .stopwatch-btn {
+            padding: 6px 10px;
+            background-color: #666;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
 
-  pre {
-    background: #0d1117;
-    color: #e6eef8;
-    padding: 12px;
-    border-radius: 6px;
-    height: 160px;
-    overflow: auto;
-  }
+        .container {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            overflow: hidden;
+        }
 
-  textarea#stdin {
-    width: 100%;
-    height: 80px;
-    resize: vertical;
-    padding: 8px;
-    font-family: monospace;
-    font-size: 13px;
-    border-radius: 6px;
-    border: 1px solid #ccc;
-  }
-</style>
+        .left-panel {
+            flex: 2.5;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            background-color: var(--editor-bg);
+            color: var(--text-color);
+            resize: none;
+        }
+
+        #code {
+            flex: 1;
+        }
+
+        #input {
+            height: 150px;
+        }
+
+        #output {
+            flex: 1;
+        }
+    </style>
 </head>
-
 <body>
-<div class="container">
+    <div class="header">
+        <div class="left-controls">
+            <button class="toggle-btn" onclick="toggleLanguage()" id="langBtn">C++</button>
+            <button class="toggle-btn" onclick="runCode()">Run</button>
+        </div>
+        <div class="right-controls">
+            <button class="stopwatch-btn" onclick="toggleStopwatch()" id="stopwatchToggle">Start</button>
+            <div class="stopwatch" id="stopwatch">00:00</div>
+            <button class="stopwatch-btn" onclick="resetStopwatch()">Reset</button>
+            <button class="toggle-btn theme-btn" onclick="toggleTheme()">Theme</button>
+        </div>
+    </div>
 
-  <!-- TIMER -->
-  <div id="timerBox">20:00</div>
+    <div class="container">
+        <div class="left-panel">
+            <textarea id="code"></textarea>
+        </div>
 
-  <!-- EDITOR -->
-  <div class="editor-wrapper">
-    <div id="lineNumbers" class="line-numbers">1</div>
-    <textarea id="editor" class="editor" spellcheck="false" placeholder="// Write your C++ (C++11) code here"></textarea>
-  </div>
+        <div class="right-panel">
+            <textarea id="input" placeholder="Input"></textarea>
+            <textarea id="output" readonly placeholder="Output"></textarea>
+        </div>
+    </div>
 
-  <!-- STDIN -->
-  <textarea id="stdin" placeholder="Stdin (if needed)"></textarea>
+    <script>
+        let language = 'cpp';
+        let stopwatchInterval;
+        let seconds = 0;
+        let isRunning = false;
 
-  <!-- CONTROLS -->
-  <div class="controls">
-    <button id="runBtn" class="run-btn">Run</button>
-    <button id="submitBtn" class="submit-btn">Submit</button>
-  </div>
+        function toggleStopwatch() {
+            if (!isRunning) {
+                startStopwatch();
+            } else {
+                stopStopwatch();
+            }
+        }
 
-  <!-- OUTPUT -->
-  <pre id="output">// Output appears here</pre>
+        function startStopwatch() {
+            isRunning = true;
+            document.getElementById('stopwatchToggle').textContent = 'Stop';
+            stopwatchInterval = setInterval(() => {
+                seconds++;
+                updateStopwatch();
+            }, 1000);
+        }
 
-</div>
+        function stopStopwatch() {
+            isRunning = false;
+            document.getElementById('stopwatchToggle').textContent = 'Start';
+            clearInterval(stopwatchInterval);
+        }
 
-<script>
-/* -------------------- LINE NUMBERS -------------------- */
-const editor = document.getElementById("editor");
-const lineNumbers = document.getElementById("lineNumbers");
+        function resetStopwatch() {
+            stopStopwatch();
+            seconds = 0;
+            updateStopwatch();
+        }
 
-function updateLineNumbers() {
-  const lines = editor.value.split("\n").length;
-  let html = "";
-  for (let i = 1; i <= lines; i++) html += i + "<br>";
-  lineNumbers.innerHTML = html;
-}
-editor.addEventListener("input", updateLineNumbers);
-editor.addEventListener("scroll", () => lineNumbers.scrollTop = editor.scrollTop);
-updateLineNumbers();
+        function updateStopwatch() {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            document.getElementById('stopwatch').textContent = 
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
 
-/* -------------------- TIMER -------------------- */
-let timeLeft = 20 * 60; // 20 minutes in seconds
-const timerBox = document.getElementById("timerBox");
-const runBtn = document.getElementById("runBtn");
-const submitBtn = document.getElementById("submitBtn");
+        function toggleLanguage() {
+            language = language === 'cpp' ? 'java' : 'cpp';
+            document.getElementById('langBtn').textContent = language === 'cpp' ? 'C++' : 'Java';
+        }
 
-function updateTimer() {
-  const min = Math.floor(timeLeft / 60);
-  const sec = timeLeft % 60;
-  timerBox.textContent = `${min}:${sec.toString().padStart(2, "0")}`;
+        function toggleTheme() {
+            document.body.classList.toggle('dark-theme');
+        }
 
-  if (timeLeft <= 60) timerBox.style.background = "#b30000";
+        function runCode() {
+            const code = document.getElementById('code').value;
+            const input = document.getElementById('input').value;
+            const output = document.getElementById('output');
 
-  if (timeLeft <= 0) {
-    timerBox.textContent = "TIME UP!";
-    editor.disabled = true;
-    stdin.disabled = true;
-    runBtn.disabled = true;
-    submitBtn.disabled = true;
-    document.getElementById("output").textContent = "// Time is up!";
-    clearInterval(timerInterval);
-  }
+            if (!code.trim()) {
+                output.value = 'Error: No code';
+                return;
+            }
 
-  timeLeft--;
-}
+            output.value = 'Running...\n\n';
 
-let timerInterval = setInterval(updateTimer, 1000);
-
-/* -------------------- JUDGE0 CONFIG -------------------- */
-const JUDGE0_BASE = "https://ce.judge0.com";
-const LANGUAGE_ID = 54;
-const API_KEY = "";
-
-const outputBox = document.getElementById("output");
-const stdin = document.getElementById("stdin");
-
-function setOutput(t) { outputBox.textContent = t; }
-function setBusy(b) { runBtn.disabled = b; submitBtn.disabled = b; }
-
-/* -------------------- RUN CODE -------------------- */
-runBtn.addEventListener("click", async () => {
-  if (editor.disabled) return;
-
-  const source = editor.value;
-  if (!source.trim()) {
-    setOutput("// Write some code first!");
-    return;
-  }
-
-  setBusy(true);
-  setOutput("// Running...");
-
-  try {
-    const payload = {
-      source_code: btoa(unescape(encodeURIComponent(source))),
-      stdin: btoa(unescape(encodeURIComponent(stdin.value))),
-      language_id: LANGUAGE_ID
-    };
-
-    const url = new URL("/submissions", JUDGE0_BASE);
-    url.searchParams.set("base64_encoded", "true");
-    url.searchParams.set("wait", "true");
-
-    const headers = { "Content-Type": "application/json" };
-    if (API_KEY) headers["X-Auth-Token"] = API_KEY;
-
-    const res = await fetch(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload)
-    });
-
-    const result = await res.json();
-
-    function decode(b) {
-      if (!b) return "";
-      try { return decodeURIComponent(escape(atob(b))); }
-      catch { return atob(b); }
-    }
-
-    let output = "";
-    if (result.compile_output) output += "=== Compile Output ===\n" + decode(result.compile_output) + "\n\n";
-    if (result.stdout) output += "=== Stdout ===\n" + decode(result.stdout) + "\n\n";
-    if (result.stderr) output += "=== Stderr ===\n" + decode(result.stderr) + "\n\n";
-    if (result.message) output += "=== Message ===\n" + decode(result.message) + "\n\n";
-    if (output.trim() === "") output = "// No output";
-
-    setOutput(output);
-
-  } catch (err) {
-    setOutput("Error: " + err);
-  }
-
-  setBusy(false);
-});
-
-/* -------------------- SUBMIT: DOWNLOAD -------------------- */
-submitBtn.addEventListener("click", () => {
-  if (editor.disabled) return;
-
-  const source = editor.value;
-  if (!source.trim()) {
-    setOutput("// Nothing to submit.");
-    return;
-  }
-
-  const blob = new Blob([source], { type: "text/x-c++src" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "submission.cpp";
-  a.click();
-
-  setOutput("// File downloaded: submission.cpp");
-});
-</script>
-
+            setTimeout(() => {
+                try {
+                    let result = '';
+                    
+                    if (language === 'cpp') {
+                        const coutPattern = /cout\s*<<\s*(.+?)\s*(?:<<\s*endl|;)/g;
+                        let match;
+                        while ((match = coutPattern.exec(code)) !== null) {
+                            let expr = match[1].trim();
+                            if (expr.startsWith('"') && expr.endsWith('"')) {
+                                result += expr.slice(1, -1) + '\n';
+                            } else {
+                                result += expr + '\n';
+                            }
+                        }
+                    } else {
+                        const printPattern = /System\.out\.println\s*\(\s*(.+?)\s*\)\s*;/g;
+                        let match;
+                        while ((match = printPattern.exec(code)) !== null) {
+                            let expr = match[1].trim();
+                            if (expr.startsWith('"') && expr.endsWith('"')) {
+                                result += expr.slice(1, -1) + '\n';
+                            } else {
+                                result += expr + '\n';
+                            }
+                        }
+                    }
+                    
+                    output.value = result || 'Success (no output)';
+                } catch (error) {
+                    output.value = 'Error: ' + error.message;
+                }
+            }, 300);
+        }
+    </script>
 </body>
 </html>
